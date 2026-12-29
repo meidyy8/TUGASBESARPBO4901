@@ -12,15 +12,28 @@ class LaporanPanel extends Page {
     LaporanPanel(User user) {
         super(user);
         JTable t = addTable(m);
-        JTextField text = new JTextField(30);
-        bar.add(new JLabel(isAdmin() ? "Tanggapan:" : "Subjek:"));
-        bar.add(text);
-        button(isAdmin() ? "Tanggapi" : "Lapor", () -> {
-            if (text.getText().trim().isEmpty()) return;
-            if (isAdmin()) service.replyReport((int) selected(t, 0), text.getText().trim());
-            else service.submitReport(user.getId(), null, text.getText().trim(), "Laporan Swing");
-            text.setText("");
+        com.preloved.services.CrudService crud = new com.preloved.services.CrudService();
+        if (isAdmin()) {
+            button("Tanggapi", () -> {
+                int id = (int) selected(t, 0);
+                String note = JOptionPane.showInputDialog(this, "Tanggapan:");
+                if (note != null && !note.trim().isEmpty()) service.replyReport(id, note.trim());
+            });
+            button("Selesai", () -> setStatus(crud, t, "SELESAI"));
+            button("Tolak", () -> setStatus(crud, t, "DITOLAK"));
+        } else {
+            bar.add(new JLabel("Ajukan komplain dari tab Pesanan."));
+        }
+        button("Hapus", () -> {
+            if (!isAdmin() && !"OPEN".equals(selected(t, 4))) throw new IllegalStateException("Komplain sudah diproses.");
+            crud.exec("DELETE FROM reports WHERE id=?", selected(t, 0));
         });
+    }
+
+    private void setStatus(com.preloved.services.CrudService crud, JTable t, String status) throws Exception {
+        int id = (int) selected(t, 0);
+        crud.exec("ALTER TABLE reports MODIFY status VARCHAR(20) DEFAULT 'OPEN'"); // agar status baru diterima
+        crud.exec("UPDATE reports SET status=? WHERE id=?", status, id);
     }
 
     @Override void refresh() throws Exception {

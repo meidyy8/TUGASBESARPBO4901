@@ -32,7 +32,8 @@ public class MainFrame extends JFrame {
                 tabs.addTab("Keranjang", new KeranjangPanel(currentUser, () -> tabs.setSelectedIndex(2)));
             tabs.addTab("Pesanan", new PesananPanel(currentUser));
             tabs.addTab("Chat", new ChatPanel(currentUser));
-            tabs.addTab("Laporan", new LaporanPanel(currentUser));
+            tabs.addTab("Komplain", new LaporanPanel(currentUser));
+            tabs.addTab(currentUser.canAccessAdminPanel() ? "User" : "Profil", new UserPanel(currentUser));
         }
         Theme.style(tabs);
     }
@@ -51,5 +52,5 @@ public class MainFrame extends JFrame {
         try { auth.registerBuyer(n, em, pw, a==null?"":a); JOptionPane.showMessageDialog(this,"Berhasil."); } catch (Exception ex) { err(ex); }
     }
     private void err(Exception ex) { JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE); }
-    public static void main(String[] args) { SwingUtilities.invokeLater(() -> { Theme.install(); MainFrame f = new MainFrame(); Theme.apply(f); f.setVisible(true); }); }
+    public static void main(String[] args) { SwingUtilities.invokeLater(() -> { Theme.install(); try { new com.preloved.services.CrudService().exec("CREATE TABLE IF NOT EXISTS order_items (order_id INT NOT NULL, product_id INT NOT NULL, qty INT NOT NULL)"); } catch (Exception e) { JOptionPane.showMessageDialog(null, "Database belum siap: " + e.getMessage()); } MainFrame f = new MainFrame(); Theme.apply(f); f.setVisible(true); }); }
 }
