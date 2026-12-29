@@ -13,7 +13,7 @@ public class MidtransSimulatorGateway implements PaymentGateway {
             c.setAutoCommit(false);
             try {
                 int orderId;
-                try (PreparedStatement ps = c.prepareStatement("SELECT order_id FROM payments WHERE reference_code=? FOR UPDATE")) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT order_id FROM payments WHERE reference_code=? AND status='PENDING' FOR UPDATE")) {
                     ps.setString(1, ref); ResultSet rs = ps.executeQuery();
                     if (!rs.next()) { c.rollback(); return false; }
                     orderId = rs.getInt("order_id");
@@ -22,7 +22,7 @@ public class MidtransSimulatorGateway implements PaymentGateway {
                     ps.setString(1, st); ps.setString(2, st); ps.setString(3, ref); ps.executeUpdate();
                 }
                 if (st.equals("SUCCESS")) {
-                    try (PreparedStatement ps = c.prepareStatement("UPDATE products p JOIN cart_items ci ON ci.product_id=p.id SET p.stock=GREATEST(0,p.stock-ci.qty) WHERE ci.user_id=(SELECT buyer_id FROM orders WHERE id=?)")) {
+                    try (PreparedStatement ps = c.prepareStatement("UPDATE products p JOIN order_items oi ON oi.product_id=p.id SET p.stock=GREATEST(0,p.stock-oi.qty) WHERE oi.order_id=?")) {
                         ps.setInt(1, orderId); ps.executeUpdate();
                     }
                     try (PreparedStatement ps = c.prepareStatement("UPDATE orders SET status='PAID' WHERE id=?")) {
