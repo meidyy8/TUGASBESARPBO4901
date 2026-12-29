@@ -1,0 +1,2 @@
+Main-Class: com.preloved.ui.MainFrame
+Class-Path: lib/mysql-connector-java-8.0.22.jar
